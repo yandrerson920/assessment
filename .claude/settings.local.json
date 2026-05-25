@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p /Users/app/Desktop/Hamza/Work/office-work/TriageAI/Yuri/app/routers /Users/app/Desktop/Hamza/Work/office-work/TriageAI/Yuri/app/services)",
+      "Bash(python -m venv venv)",
+      "Bash(venv/bin/pip install *)"
+    ],
+    "additionalDirectories": [
+      "/Users/app/Desktop/Hamza/Work/office-work/TriageAI/Yuri/app"
+    ]
+  }
+}
