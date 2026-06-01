@@ -1,42 +1,40 @@
-# Coffee Shop Order Management System - Presentation Script (4-5 minutes)
+# Coffee Shop Order Management System - 5 Minute Presentation Script
 
 ---
 
-## Introduction (30 seconds)
+## Opening (30 seconds)
 
-"Hi, I'm here to walk you through my Coffee Shop Order Management System. This is a production-ready fullstack application that demonstrates how I approach real-world software engineering challenges.
+"Hi! I built a fullstack Coffee Shop Order Management System with two independent projects: a Python FastAPI backend and a React TypeScript frontend.
 
-The project consists of two independent, deployable systems: a Python FastAPI backend and a React TypeScript frontend. Let me explain my technical approach and the key decisions I made."
-
----
-
-## Architecture Overview (45 seconds)
-
-"Starting with the architecture, I structured this as a **true fullstack solution** with clear separation of concerns:
-
-**Backend:** I chose FastAPI for several reasons:
-- First, it's **async-first**, which matters here because every order placement and status update involves external service calls to the payment and notification APIs. With async/await, these calls don't block the server.
-- Second, it auto-generates OpenAPI documentation, which is invaluable for frontend developers and API consumers.
-- Third, Pydantic validation catches bad requests before they hit business logic.
-
-**Frontend:** I went with React, TypeScript, and Vite:
-- React is the industry standard with the largest ecosystem.
-- TypeScript gives us compile-time safety across the frontend-backend boundary—if the API changes, the frontend breaks at build time, not in production.
-- Vite provides instant hot module replacement and builds that are 10-100x faster than Create React App.
-
-I deliberately avoided Redux because this app has minimal client state. Most data lives on the server. Context API handles authentication, and everything else is component-local. This keeps the codebase simple and maintainable."
+The system handles customer orders and manager workflows with JWT authentication, payment integration, and real-time notifications. Let me walk you through my approach."
 
 ---
 
-## Key Technical Decisions (60 seconds)
+## Tech Stack & Why (1 minute)
 
-"Let me highlight three critical design decisions:
+"For the **backend**, I chose **FastAPI** because:
+- It's async-first—critical since every order calls external payment and notification services
+- Auto-generates API documentation
+- Built-in validation with Pydantic
 
-**First: Authentication Strategy**  
-I embedded the user role directly in the JWT payload—not as a separate header. This means every request carries both identity AND permissions. The backend validates the signature, extracts the role, and enforces access control without a database lookup. It's stateless, scalable, and efficient.
+For the **frontend**, I used **React + TypeScript + Vite**:
+- TypeScript catches API contract mismatches at compile time, not runtime
+- Vite gives instant hot reload and fast builds
+- Context API for auth—no Redux needed since most state lives on the server
 
-**Second: Status Workflow Enforcement**  
-Rather than scattering if-statements throughout the code, I encoded the status transitions in a single dictionary:
+The key here is choosing tools that match the problem: async for external calls, types for safety, simplicity over over-engineering."
+
+---
+
+## Three Key Design Decisions (1.5 minutes)
+
+"Let me highlight three critical choices:
+
+**1. JWT with Role in Payload**  
+I embedded the user role directly in the JWT—not as a separate header. Every request carries identity AND permissions. The backend validates once and enforces access without touching the database. Stateless and scalable.
+
+**2. Status Workflow as Data**  
+Instead of if-statements everywhere, I used a dictionary:
 ```python
 STATUS_TRANSITIONS = {
     Waiting: Preparation,
@@ -44,86 +42,78 @@ STATUS_TRANSITIONS = {
     Ready: Delivered
 }
 ```
-This makes the business rule explicit and easy to modify. Adding a new status is a one-line change.
+One place to change, easy to test, clear business logic.
 
-**Third: Payment Integration**  
-Order creation is **gated behind payment success**. The sequence is: validate items, calculate total, call payment service, and ONLY if payment succeeds do we write to the database. This prevents orphaned orders from failed payments.
-
-On the notification side, I made it **non-fatal**. The database is the system of record. If a notification fails, we log the error but don't roll back the status update—the order has already advanced, and that's what matters."
+**3. Payment Gates Orders, Notifications Don't**  
+Orders are only created AFTER payment succeeds—no orphaned records. But notification failures are logged, not fatal. The database is the source of truth. If notifications fail, we don't roll back because the order already advanced."
 
 ---
 
-## Frontend Architecture (45 seconds)
+## Production Thinking (1 minute)
 
-"On the frontend, I focused on **user experience and type safety**:
+"Throughout the code, I documented production considerations:
 
-**Type Safety:**  
-Every API response shape is defined in TypeScript interfaces that mirror the backend schemas. If the backend returns a different structure, the frontend fails at compile time, not at runtime.
+Backend: PostgreSQL instead of SQLite, Alembic migrations, rate limiting, idempotency keys for retries.
 
-**Protected Routes:**  
-I implemented a ProtectedRoute component that enforces authentication and role-based access. Customers trying to access the manager dashboard get redirected automatically. This is enforced on both client and server—defense in depth.
+Frontend: React Query for caching, WebSocket for real-time updates, Sentry for error tracking.
 
-**Error Handling:**  
-Axios interceptors handle JWT expiration globally. On 401, we clear auth state and redirect to login. No scattered try-catch blocks, no duplicate logic.
-
-**UI/UX:**  
-I used Tailwind CSS for rapid development with a custom coffee shop color palette. The status flow is visualized three ways: color-coded badges, a progress bar, and text—ensuring accessibility for all users."
+My comments explain WHY I made choices and what I'd add at scale. For example, 'Notification is non-fatal because the database is the system of record'—this tells the next engineer the business rationale."
 
 ---
 
-## Production Thinking (45 seconds)
+## Type Safety & Testing (45 seconds)
 
-"Throughout the code, I documented not just what I built, but what I would add in production:
+"I emphasized type safety:
+- TypeScript interfaces mirror backend schemas exactly
+- Python type hints throughout
+- If the API changes, the frontend fails at build time
 
-For the backend:
-- Switch from SQLite to PostgreSQL for concurrent writes
-- Use Alembic for versioned database migrations
-- Add rate limiting on the order endpoint to prevent abuse
-- Implement idempotency keys for safe payment retries
-- Move the SECRET_KEY to a secrets manager like AWS Secrets Manager
+I also included:
+- Technical Design docs analyzing alternatives like 'Why FastAPI over Flask?'
+- A Testing Guide with step-by-step workflows
+- Complete READMEs for setup and deployment
 
-For the frontend:
-- Add React Query for server state caching and automatic background refetching
-- Implement WebSocket connections for real-time order status updates
-- Add Sentry for error tracking in production
-- Use Playwright for end-to-end testing
-
-These comments demonstrate that I'm thinking beyond the MVP—I understand what it takes to run this at scale."
-
----
-
-## Code Quality (30 seconds)
-
-"I want to highlight my approach to code quality:
-
-**Comments explain WHY, not WHAT.**  
-For example, in the notification service, I wrote: 'Notification failure is non-fatal—the caller should log a warning rather than rolling back, because the order state change has already been committed to the database.'
-
-This tells the next engineer the business rationale, not just the implementation.
-
-**Clean separation of concerns:**  
-Services handle external APIs, models define the database schema, routers contain endpoints, and schemas define request/response shapes. No business logic in controllers.
-
-**Type safety everywhere:**  
-Python type hints, TypeScript strict mode, Pydantic validation. These catch bugs at development time, not in production."
-
----
-
-## Testing & Documentation (30 seconds)
-
-"I included comprehensive documentation:
-
-- Two **Technical Design documents** that analyze alternatives. For example, 'Why FastAPI over Flask? Why Context API over Redux?' I compare the options and justify my choices.
-- A **Testing Guide** with step-by-step workflows for verifying every requirement—customer placing an order, manager advancing status, and watching the terminal for payment and notification service calls.
-- Complete **READMEs** for both projects with setup instructions, deployment guides, and troubleshooting sections."
+The terminal logs show payment and notification service responses as required."
 
 ---
 
 ## Closing (15 seconds)
 
-"To summarize: this is a production-ready fullstack application that demonstrates clean architecture, thoughtful technical decisions, and senior-level engineering practices. The code is type-safe, well-documented, and ready for deployment.
+"Bottom line: this is production-ready code with clean architecture, thoughtful decisions, and comprehensive documentation. Both projects are independently deployable and ready to scale.
 
-I'm happy to answer any questions or walk through specific parts of the implementation."
+Happy to answer questions or demo any part."
+
+---
+
+## Timing Breakdown
+- Opening: 30s
+- Tech Stack: 1 min
+- Key Decisions: 1.5 min
+- Production Thinking: 1 min
+- Type Safety: 45s
+- Closing: 15s
+**Total: 4 min 50 sec**
+
+---
+
+## Quick Tips
+1. **Speak naturally** - Don't rush, you have time
+2. **Pause after key points** - "Payment gates orders" (pause) "Notifications don't"
+3. **Use the rule of three** - Three tech reasons, three design decisions
+4. **End strong** - "Production-ready, independently deployable, ready to scale"
+
+---
+
+## If They Ask Questions
+
+**"Why TypeScript?"**  
+"Catches bugs at compile time. If the backend changes the API, my frontend build fails immediately."
+
+**"Why no Redux?"**  
+"This app is server-driven. Context API handles auth, everything else is fetched on demand. No complex client state."
+
+**"How would you scale this?"**  
+"PostgreSQL for concurrency, Redis for caching, WebSockets for real-time updates, horizontal scaling since JWTs are stateless."
 
 ---
 
