@@ -11,7 +11,7 @@ import type {
 // In development, Vite proxy rewrites /api/* to http://localhost:8000/*
 // In production, VITE_API_BASE_URL should point to the deployed backend
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: (import.meta as any).env?.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },
