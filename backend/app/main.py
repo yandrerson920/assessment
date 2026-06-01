@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 from app.routers import auth, menu, orders
@@ -24,6 +25,20 @@ app = FastAPI(
         "Authenticate via `POST /auth/token` to receive a Bearer token."
     ),
     version="1.0.0",
+)
+
+# CORS configuration to allow frontend access
+# In production, restrict origins to your deployed frontend domain(s)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",  # Vite dev server
+        "http://127.0.0.1:3000",
+        # Add production frontend URLs here
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth.router)
